@@ -1,4 +1,4 @@
-# XRPL Solar Compute Marketplace
+# Chasing the Sun (CTS)
 
 A decentralized P2P marketplace for sharing computing resources powered by surplus solar energy, built on the XRP Ledger.
 
