@@ -14,3 +14,21 @@ test('gives a clear error when the network is unknown', () => {
     { message: 'Unknown network "tesnet". Use one of: testnet, mainnet' }
   );
 });
+
+
+test('returns the Testnet server and our board', () => {
+  assert.deepStrictEqual(getNetwork('testnet'), {
+    name: 'testnet',
+    server: 'wss://s.altnet.rippletest.net:51233',
+    board: 'rPoxRNqCoWoa2DH75N4huNsvVyuS3fDvJN'
+  });
+});
+
+
+test('returns the Mainnet server and the original board', () => {
+  assert.deepStrictEqual(getNetwork('mainnet'), {
+    name: 'mainnet',
+    server: 'wss://xrplcluster.com',
+    board: 'r9kMwQfVpvdgK7RBRmBmDSNrhFeP2RExvx'
+  });
+});
