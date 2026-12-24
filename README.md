@@ -21,13 +21,14 @@ The prototype is composed of four main modules:
 ```text
 xrpl-service-marketplace/
 
-├── provider.js
-├── consumer.js
-├── offerManager.js
-├── cryptoUtils.js
+├── src/
+│   ├── provider.js
+│   ├── consumer.js
+│   ├── offerManager.js
+│   └── cryptoUtils.js
 ├── package.json
 ├── package-lock.json
-├── .env.example
+├── env.example
 └── README.md
 ```
 
@@ -157,13 +158,13 @@ BULLETIN_BOARD_ADDRESS=
 
 Start the provider:
 
-node provider.js
+npm run provider
 
 The provider publishes an available service slot on XRPL.
 
 Then, start the consumer:
 
-node consumer.js
+npm run consumer
 
 The consumer searches the marketplace, selects an available resource, and completes the transaction flow.
 
