@@ -1,0 +1,10 @@
+{
+  "testnet": {
+    "server": "wss://s.altnet.rippletest.net:51233",
+    "board": "rPoxRNqCoWoa2DH75N4huNsvVyuS3fDvJN"
+  },
+  "mainnet": {
+    "server": "wss://xrplcluster.com",
+    "board": "r9kMwQfVpvdgK7RBRmBmDSNrhFeP2RExvx"
+  }
+}
