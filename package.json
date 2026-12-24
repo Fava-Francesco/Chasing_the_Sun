@@ -2,10 +2,10 @@
   "name": "xrpl-service-marketplace",
   "version": "1.0.0",
   "description": "Chaising the Sun (CTS)... on XRP Ledger",
-  "main": "provider.js",
+  "main": "src/provider.js",
   "scripts": {
-    "provider": "node provider.js",
-    "consumer": "node consumer.js"
+    "provider": "node src/provider.js",
+    "consumer": "node src/consumer.js"
   },
   "dependencies": {
     "axios": "^1.18.1",
