@@ -25,7 +25,11 @@ xrpl-service-marketplace/
 │   ├── provider.js
 │   ├── consumer.js
 │   ├── offerManager.js
-│   └── cryptoUtils.js
+│   ├── cryptoUtils.js
+│   ├── config.js
+│   └── networks.json
+├── test/
+│   └── config.test.js
 ├── package.json
 ├── package-lock.json
 ├── env.example
@@ -138,19 +142,24 @@ npm install
 
 ## Configuration
 
-Create a local .env file:
+The settings are read from a `.env` file kept outside the project, in a folder called `cts-secrets` next to it. This way, the seeds cannot be committed by mistake.
 
-PROVIDER_SEED=
+From the project folder, create it from the template, then fill in the values:
 
-CONSUMER_SEED=
+```bash
+mkdir -p ../cts-secrets
+cp -n env.example ../cts-secrets/.env
+```
 
-SERVICE_IP=
+`XRPL_NETWORK` chooses the network: `testnet` (default, free test XRP) or `mainnet` (real XRP). The server and the bulletin board address of each network are in `src/networks.json`.
 
-SERVICE_USERNAME=
+---
 
-SERVICE_PASSWORD=
+## Running the Tests
 
-BULLETIN_BOARD_ADDRESS=
+```bash
+node --test
+```
 
 ---
 
