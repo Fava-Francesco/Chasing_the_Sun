@@ -178,13 +178,17 @@ node --test
 
 Start the provider:
 
+```bash
 npm run provider
+```
 
 The provider publishes an available service slot on XRPL.
 
 Then, start the consumer:
 
+```bash
 npm run consumer
+```
 
 The consumer searches the marketplace, selects an available resource, and completes the transaction flow.
 
