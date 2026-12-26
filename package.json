@@ -4,8 +4,8 @@
   "description": "Chasing the Sun (CTS)... on XRP Ledger",
   "main": "src/provider.js",
   "scripts": {
-    "provider": "node src/provider.js",
-    "consumer": "node src/consumer.js"
+    "provider": "node --env-file=../cts-secrets/.env src/provider.js",
+    "consumer": "node --env-file=../cts-secrets/.env src/consumer.js"
   },
   "dependencies": {
     "axios": "^1.18.1",
