@@ -144,14 +144,25 @@ npm install
 
 The settings are read from a `.env` file kept outside the project, in a folder called `cts-secrets` next to it. This way, the seeds cannot be committed by mistake.
 
-From the project folder, create it from the template, then fill in the values:
+The file `env.example`, in the main folder of the project, is a template with all the settings. From the project folder, copy it:
 
 ```bash
 mkdir -p ../cts-secrets
 cp -n env.example ../cts-secrets/.env
 ```
 
-`XRPL_NETWORK` chooses the network: `testnet` (default, free test XRP) or `mainnet` (real XRP). The server and the bulletin board address of each network are in `src/networks.json`.
+Then open `../cts-secrets/.env` and fill in the values:
+
+| Setting | Meaning |
+| --- | --- |
+| `PROVIDER_SEED` | Seed of the provider's XRPL account |
+| `CONSUMER_SEED` | Seed of the consumer's XRPL account |
+| `SERVICE_IP` | How to reach the shared computer (address or SSH command) |
+| `SERVICE_USERNAME` | User name on the shared computer |
+| `SERVICE_PASSWORD` | Password of that user |
+| `XRPL_NETWORK` | `testnet` (default, free test XRP) or `mainnet` (real XRP) |
+
+The server and the bulletin board address of each network are in `src/networks.json`.
 
 ---
 
