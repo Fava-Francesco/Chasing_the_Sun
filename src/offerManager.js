@@ -1,9 +1,11 @@
 const xrpl = require('xrpl');
 const { encryptServiceData } = require('./cryptoUtils');
 
-const XRPL_SERVER = 'wss://xrplcluster.com';
-const BULLETIN_BOARD_ADDRESS = 'r9kMwQfVpvdgK7RBRmBmDSNrhFeP2RExvx';
+const { getNetwork } = require('./config');
 
+const network = getNetwork(process.env.XRPL_NETWORK);
+const XRPL_SERVER = network.server;
+const BULLETIN_BOARD_ADDRESS = network.board;
 
 /**
  * Converte una data nel fuso orario AoE (UTC-12).

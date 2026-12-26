@@ -3,7 +3,9 @@ const sodium = require('libsodium-wrappers');
 const { findAvailableOffers } = require('./offerManager');
 require('dotenv').config();
 
-const XRPL_SERVER = 'wss://xrplcluster.com';
+const { getNetwork } = require('./config');
+
+const XRPL_SERVER = getNetwork(process.env.XRPL_NETWORK).server;
 
 async function main() {
   console.log('=== Consumer Marketplace P2P ===\n');
