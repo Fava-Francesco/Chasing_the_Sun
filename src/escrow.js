@@ -17,9 +17,7 @@ function createEscrowKey() {
  * @throws {Error} If the key is not 32 bytes long.
  */
 function createCondition(key) {
-  if (key.length !== 32) {
-    throw new Error('The escrow key must be 32 bytes long');
-  }
+  checkKeyLength(key);
   const hash = crypto.createHash('sha256').update(key).digest('hex').toUpperCase();
   return 'A0258020' + hash + '810120';
 }
@@ -32,10 +30,14 @@ function createCondition(key) {
  * @throws {Error} If the key is not 32 bytes long.
  */
 function createFulfillment(key) {
+  checkKeyLength(key);
+  return 'A0228020' + key.toString('hex').toUpperCase();
+}
+
+function checkKeyLength(key) {
   if (key.length !== 32) {
     throw new Error('The escrow key must be 32 bytes long');
   }
-  return 'A0228020' + key.toString('hex').toUpperCase();
 }
 
 module.exports = { createEscrowKey, createCondition, createFulfillment };
