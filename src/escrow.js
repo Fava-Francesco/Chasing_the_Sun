@@ -24,4 +24,18 @@ function createCondition(key) {
   return 'A0258020' + hash + '810120';
 }
 
-module.exports = { createEscrowKey, createCondition };
+/**
+ * Creates the fulfillment that the provider sends to the ledger to collect the payment.
+ * It contains the secret key, so it must not be sent before the money is locked.
+ * @param {Buffer} key - The provider's secret key K, of 32 bytes.
+ * @returns {string} 'A0228020' + key, in uppercase hexadecimal.
+ * @throws {Error} If the key is not 32 bytes long.
+ */
+function createFulfillment(key) {
+  if (key.length !== 32) {
+    throw new Error('The escrow key must be 32 bytes long');
+  }
+  return 'A0228020' + key.toString('hex').toUpperCase();
+}
+
+module.exports = { createEscrowKey, createCondition, createFulfillment };

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { createEscrowKey, createCondition } = require('../src/escrow');
+const { createEscrowKey, createCondition, createFulfillment } = require('../src/escrow');
 
 test('creates a key of 32 bytes', () => {
   const key = createEscrowKey();
@@ -23,6 +23,20 @@ test('gives a clear error when the key is not 32 bytes long', () => {
   const shortKey = Buffer.alloc(16);
   assert.throws(
     () => createCondition(shortKey),
+    { message: 'The escrow key must be 32 bytes long' }
+  );
+});
+
+test('returns the expected fulfillment for a known key', () => {
+  const key = Buffer.alloc(32);
+  const expected = 'A0228020' + '00'.repeat(32);
+  assert.strictEqual(createFulfillment(key), expected);
+});
+
+test('refuses to create a fulfillment when the key is not 32 bytes long', () => {
+  const shortKey = Buffer.alloc(16);
+  assert.throws(
+    () => createFulfillment(shortKey),
     { message: 'The escrow key must be 32 bytes long' }
   );
 });
