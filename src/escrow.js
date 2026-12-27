@@ -14,8 +14,12 @@ function createEscrowKey() {
  * The provider gives it to the consumer, who puts it in the escrow.
  * @param {Buffer} key - The provider's secret key K, of 32 bytes.
  * @returns {string} 'A0258020' + SHA-256 hash of the key + '810120', in uppercase hexadecimal.
+ * @throws {Error} If the key is not 32 bytes long.
  */
 function createCondition(key) {
+  if (key.length !== 32) {
+    throw new Error('The escrow key must be 32 bytes long');
+  }
   const hash = crypto.createHash('sha256').update(key).digest('hex').toUpperCase();
   return 'A0258020' + hash + '810120';
 }
