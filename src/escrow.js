@@ -9,4 +9,15 @@ function createEscrowKey() {
   return crypto.randomBytes(32);
 }
 
-module.exports = { createEscrowKey };
+/**
+ * Creates the condition that the ledger checks before it pays the provider.
+ * The provider gives it to the consumer, who puts it in the escrow.
+ * @param {Buffer} key - The provider's secret key K, of 32 bytes.
+ * @returns {string} 'A0258020' + SHA-256 hash of the key + '810120', in uppercase hexadecimal.
+ */
+function createCondition(key) {
+  const hash = crypto.createHash('sha256').update(key).digest('hex').toUpperCase();
+  return 'A0258020' + hash + '810120';
+}
+
+module.exports = { createEscrowKey, createCondition };

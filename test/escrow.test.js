@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { createEscrowKey } = require('../src/escrow');
+const { createEscrowKey, createCondition } = require('../src/escrow');
 
 test('creates a key of 32 bytes', () => {
   const key = createEscrowKey();
@@ -11,4 +11,10 @@ test('creates a different key every time', () => {
   const firstKey = createEscrowKey();
   const secondKey = createEscrowKey();
   assert.notDeepStrictEqual(firstKey, secondKey);
+});
+
+test('returns the expected condition for a known key', () => {
+  const key = Buffer.alloc(32);
+  const expected = 'A0258020' + '66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925'.toUpperCase() + '810120';
+  assert.strictEqual(createCondition(key), expected);
 });
