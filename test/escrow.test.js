@@ -72,3 +72,24 @@ test('cannot decrypt if ciphertext was changed', async () => {
     { message: 'wrong secret key for the given ciphertext' }
   );
 });
+
+test('cannot decrypt if the nonce was changed', async () => {
+  const key = createEscrowKey();
+  const encrypted = await encryptWithKey(Buffer.from('access details'), key);
+  encrypted[0] ^= 1;
+
+  await assert.rejects(
+    () => decryptWithKey(encrypted, key),
+    { message: 'wrong secret key for the given ciphertext' }
+  );
+});
+
+test('gives a different result every time for the same content and key', async () => {
+  const key = createEscrowKey();
+  const content = Buffer.from('access details');
+
+  const first = await encryptWithKey(content, key);
+  const second = await encryptWithKey(content, key);
+
+  assert.notDeepStrictEqual(first, second);
+});
