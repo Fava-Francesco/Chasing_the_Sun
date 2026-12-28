@@ -90,6 +90,30 @@ function buildEscrowCreate(consumerAddress, providerAddress, amount, condition, 
   };
 }
 
+/**
+ * Builds the transaction with which the provider receives the money locked in the escrow by the consumer.
+ * It is used after the consumer has locked the money, and it's neither signed nor sent.
+ * It contains the provider's secret key K, which becomes public when it is sent: the provider must first check
+ * the amount, the condition and the time left.
+ * @param {string} providerAddress - Who collects the money locked in the escrow.
+ * @param {string} consumerAddress - Who created the escrow, locking the money.
+ * @param {number} escrowSequence - The sequence number of the consumer's EscrowCreate transaction
+ * @param {Buffer} key - The provider's secret key K, of 32 bytes.
+ * @returns {Object} The EscrowFinish transaction, not signed.
+ * @throws {Error} If the key is not 32 bytes long.
+ */
+function buildEscrowFinish(providerAddress, consumerAddress, escrowSequence, key) {
+  checkKeyLength(key);
+  return {
+    TransactionType: 'EscrowFinish',
+    Account: providerAddress,
+    Owner: consumerAddress,
+    OfferSequence: escrowSequence,
+    Condition: createCondition(key),
+    Fulfillment: createFulfillment(key)
+  };
+}
+
 function checkKeyLength(key) {
   if (key.length !== 32) {
     throw new Error('The escrow key must be 32 bytes long');
@@ -102,5 +126,6 @@ module.exports = {
   createFulfillment, 
   encryptWithKey, 
   decryptWithKey, 
-  buildEscrowCreate
+  buildEscrowCreate,
+  buildEscrowFinish
 };
