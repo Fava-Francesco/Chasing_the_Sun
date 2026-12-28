@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const sodium = require('libsodium-wrappers');
+const xrpl = require('xrpl');
 
 /**
  * Creates the secret key K of a sale.
@@ -68,10 +69,38 @@ async function decryptWithKey(encrypted, key) {
   return Buffer.from(sodium.crypto_secretbox_open_easy(content, nonce, key));
 }
 
+/**
+ * Builds the transaction with which the consumer locks the money in the escrow.
+ * It is used after the provider has sent the condition, and it's neither signed nor sent.
+ * @param {string} consumerAddress - Who locks the money.
+ * @param {string} providerAddress - Who will receive the money, after the fulfillment has been delivered.
+ * @param {string} amount - The amount to lock, in drops.
+ * @param {string} condition - The result of createCondition.
+ * @param {number} deadline - After this moment, the consumer can take the money back. In milliseconds, like Date.now().
+ * @returns {Object} The EscrowCreate transaction, not signed.
+ */
+function buildEscrowCreate(consumerAddress, providerAddress, amount, condition, deadline) {
+  return {
+    TransactionType: 'EscrowCreate',
+    Account: consumerAddress,
+    Destination: providerAddress,
+    Amount: amount,
+    Condition: condition,
+    CancelAfter: xrpl.unixTimeToRippleTime(deadline)
+  };
+}
+
 function checkKeyLength(key) {
   if (key.length !== 32) {
     throw new Error('The escrow key must be 32 bytes long');
   }
 }
 
-module.exports = { createEscrowKey, createCondition, createFulfillment, encryptWithKey, decryptWithKey };
+module.exports = { 
+  createEscrowKey, 
+  createCondition, 
+  createFulfillment, 
+  encryptWithKey, 
+  decryptWithKey, 
+  buildEscrowCreate
+};

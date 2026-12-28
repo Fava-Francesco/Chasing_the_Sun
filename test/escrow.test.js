@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { createEscrowKey, createCondition, createFulfillment, encryptWithKey, decryptWithKey } = require('../src/escrow');
+const { 
+  createEscrowKey, 
+  createCondition, 
+  createFulfillment, 
+  encryptWithKey, 
+  decryptWithKey,
+  buildEscrowCreate
+} = require('../src/escrow');
 
 test('creates a key of 32 bytes', () => {
   const key = createEscrowKey();
@@ -116,4 +123,20 @@ test('decryption requires a 32 bytes long key', async () => {
     () => decryptWithKey(encrypted, wrongKey),
     { message: 'The escrow key must be 32 bytes long' }
   );
+});
+
+test('builds the transaction that locks the money', () => {
+  const condition = createCondition(Buffer.alloc(32));
+  const deadline = Date.UTC(2000, 0, 1, 0, 5); // JS' time, must be converted to XRPL's one
+
+  const transaction = buildEscrowCreate('rBob', 'rAlice', '100000', condition, deadline);
+
+  assert.deepStrictEqual(transaction, {
+    TransactionType: 'EscrowCreate',
+    Account: 'rBob',
+    Destination: 'rAlice',
+    Amount: '100000',
+    Condition: condition,
+    CancelAfter: 300 // 5 minutes in seconds
+  });
 });
