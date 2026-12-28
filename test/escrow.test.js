@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { createEscrowKey, createCondition, createFulfillment } = require('../src/escrow');
+const { createEscrowKey, createCondition, createFulfillment, encryptWithKey, decryptWithKey } = require('../src/escrow');
 
 test('creates a key of 32 bytes', () => {
   const key = createEscrowKey();
@@ -39,4 +39,14 @@ test('refuses to create a fulfillment when the key is not 32 bytes long', () => 
     () => createFulfillment(shortKey),
     { message: 'The escrow key must be 32 bytes long' }
   );
+});
+
+test('decrypts what was encrypted with the same key', async () => {
+  const key = createEscrowKey();
+  const content = Buffer.from('access details');
+
+  const encrypted = await encryptWithKey(content, key);
+  const decrypted = await decryptWithKey(encrypted, key);
+
+  assert.deepStrictEqual(decrypted, content);
 });

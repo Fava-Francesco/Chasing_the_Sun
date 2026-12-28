@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const sodium = require('libsodium-wrappers');
 
 /**
  * Creates the secret key K of a sale.
@@ -34,10 +35,40 @@ function createFulfillment(key) {
   return 'A0228020' + key.toString('hex').toUpperCase();
 }
 
+/**
+ * Encrypts the provider's access details with the secret key K.
+ * They are already encrypted with the consumer's public key, so this is the second encryption.
+ * @param {Buffer} content - The access details, already encrypted once.
+ * @param {Buffer} key - The provider's secret key K, of 32 bytes.
+ * @returns {Promise<Buffer>} A random nonce (24 bytes), the control bytes (16), and the encrypted content.
+ */
+async function encryptWithKey(content, key) {
+  await sodium.ready;
+  const nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
+  const encrypted = sodium.crypto_secretbox_easy(content, nonce, key);
+  return Buffer.concat([nonce, encrypted]);
+}
+
+/**
+ * Decrypts what encryptWithKey returned, with the same secret key K.
+ * The consumer uses it after reading K on the ledger.
+ * @param {Buffer} encrypted - The nonce, the control bytes, and the encrypted content.
+ * @param {Buffer} key - The provider's secret key K, of 32 bytes.
+ * @returns {Promise<Buffer>} The access details, still encrypted with the consumer's public key.
+ * The consumer then decrypts them with their private key.
+ * @throws {Error} If the key is wrong, or if the encrypted data was changed.
+ */
+async function decryptWithKey(encrypted, key) {
+  await sodium.ready;
+  const nonce = encrypted.subarray(0, sodium.crypto_secretbox_NONCEBYTES);
+  const content = encrypted.subarray(sodium.crypto_secretbox_NONCEBYTES);
+  return Buffer.from(sodium.crypto_secretbox_open_easy(content, nonce, key));
+}
+
 function checkKeyLength(key) {
   if (key.length !== 32) {
     throw new Error('The escrow key must be 32 bytes long');
   }
 }
 
-module.exports = { createEscrowKey, createCondition, createFulfillment };
+module.exports = { createEscrowKey, createCondition, createFulfillment, encryptWithKey, decryptWithKey };
