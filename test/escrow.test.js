@@ -127,7 +127,7 @@ test('decryption requires a 32 bytes long key', async () => {
 
 test('builds the transaction that locks the money', () => {
   const condition = createCondition(Buffer.alloc(32));
-  const deadline = Date.UTC(2000, 0, 1, 0, 5); // JS' time, must be converted to XRPL's one
+  const deadline = Date.UTC(2000, 0, 1, 0, 5); // JavaScript's time, must be converted to XRPL's one
 
   const transaction = buildEscrowCreate('rBob', 'rAlice', '100000', condition, deadline);
 
