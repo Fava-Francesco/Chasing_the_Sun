@@ -50,3 +50,25 @@ test('decrypts what was encrypted with the same key', async () => {
 
   assert.deepStrictEqual(decrypted, content);
 });
+
+test('cannot decrypt with a different key', async () => {
+  const key = createEscrowKey();
+  const wrongKey = createEscrowKey();
+  const encrypted = await encryptWithKey(Buffer.from('access details'), key);
+
+  await assert.rejects(
+    () => decryptWithKey(encrypted, wrongKey),
+    { message: 'wrong secret key for the given ciphertext' }
+  );
+});
+
+test('cannot decrypt if ciphertext was changed', async () => {
+  const key = createEscrowKey();
+  const encrypted = await encryptWithKey(Buffer.from('access details'), key);
+  encrypted[encrypted.length - 1] ^= 1;
+
+  await assert.rejects(
+    () => decryptWithKey(encrypted, key),
+    { message: 'wrong secret key for the given ciphertext' }
+  );
+});
