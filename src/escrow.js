@@ -114,6 +114,23 @@ function buildEscrowFinish(providerAddress, consumerAddress, escrowSequence, key
   };
 }
 
+/**
+ /**
+ * Builds the transaction with which the consumer takes the money back.
+ * The ledger accepts it only after the deadline of the escrow, and it's neither signed nor sent.
+ * @param {string} consumerAddress - Who created the escrow and executes the transaction.
+ * @param {number} escrowSequence - The sequence number of the consumer's EscrowCreate transaction.
+ * @returns {Object} The EscrowCancel transaction, not signed.
+ */
+function buildEscrowCancel(consumerAddress, escrowSequence) {
+  return {
+    TransactionType: 'EscrowCancel',
+    Account: consumerAddress,
+    Owner: consumerAddress,
+    OfferSequence: escrowSequence
+  };
+}
+
 function checkKeyLength(key) {
   if (key.length !== 32) {
     throw new Error('The escrow key must be 32 bytes long');
@@ -127,5 +144,6 @@ module.exports = {
   encryptWithKey, 
   decryptWithKey, 
   buildEscrowCreate,
-  buildEscrowFinish
+  buildEscrowFinish,
+  buildEscrowCancel
 };

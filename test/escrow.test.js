@@ -7,7 +7,8 @@ const {
   encryptWithKey, 
   decryptWithKey,
   buildEscrowCreate,
-  buildEscrowFinish
+  buildEscrowFinish,
+  buildEscrowCancel
 } = require('../src/escrow');
 
 test('creates a key of 32 bytes', () => {
@@ -154,5 +155,16 @@ test('builds the transaction that collects the money', () => {
     OfferSequence: 42,
     Condition: createCondition(key),
     Fulfillment: createFulfillment(key)
+  });
+});
+
+test('builds the transaction that refunds the consumer', () => {
+  const transaction = buildEscrowCancel('rBob', 42);
+
+  assert.deepStrictEqual(transaction, {
+    TransactionType: 'EscrowCancel',
+    Account: 'rBob',
+    Owner: 'rBob',
+    OfferSequence: 42
   });
 });
