@@ -41,9 +41,11 @@ function createFulfillment(key) {
  * @param {Buffer} content - The access details, already encrypted once.
  * @param {Buffer} key - The provider's secret key K, of 32 bytes.
  * @returns {Promise<Buffer>} A random nonce (24 bytes), the control bytes (16), and the encrypted content.
+ * @throws {Error} If the key is not 32 bytes long.
  */
 async function encryptWithKey(content, key) {
   await sodium.ready;
+  checkKeyLength(key);
   const nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
   const encrypted = sodium.crypto_secretbox_easy(content, nonce, key);
   return Buffer.concat([nonce, encrypted]);
@@ -56,10 +58,11 @@ async function encryptWithKey(content, key) {
  * @param {Buffer} key - The provider's secret key K, of 32 bytes.
  * @returns {Promise<Buffer>} The access details, still encrypted with the consumer's public key.
  * The consumer then decrypts them with their private key.
- * @throws {Error} If the key is wrong, or if the encrypted data was changed.
+ * @throws {Error} If the key is not 32 bytes long or is wrong, or if the encrypted data was changed.
  */
 async function decryptWithKey(encrypted, key) {
   await sodium.ready;
+  checkKeyLength(key);
   const nonce = encrypted.subarray(0, sodium.crypto_secretbox_NONCEBYTES);
   const content = encrypted.subarray(sodium.crypto_secretbox_NONCEBYTES);
   return Buffer.from(sodium.crypto_secretbox_open_easy(content, nonce, key));

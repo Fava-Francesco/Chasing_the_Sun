@@ -93,3 +93,27 @@ test('gives a different result every time for the same content and key', async (
 
   assert.notDeepStrictEqual(first, second);
 });
+
+test('encryption requires a 32 bytes long key', async () => {
+  const key = createEscrowKey();
+  const wrongKey = key.subarray(0, 31);
+  const content = Buffer.from('access details');
+
+  await assert.rejects(
+    () => encryptWithKey(content, wrongKey),
+    { message: 'The escrow key must be 32 bytes long' }
+  );
+});
+
+test('decryption requires a 32 bytes long key', async () => {
+  const key = createEscrowKey();
+  const wrongKey = key.subarray(0, 31);
+  const content = Buffer.from('access details');
+
+  const encrypted = await encryptWithKey(content, key);
+
+  await assert.rejects(
+    () => decryptWithKey(encrypted, wrongKey),
+    { message: 'The escrow key must be 32 bytes long' }
+  );
+});
