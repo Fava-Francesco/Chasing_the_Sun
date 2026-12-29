@@ -2,6 +2,7 @@ const xrpl = require('xrpl');
 const sodium = require('libsodium-wrappers');
 const { findAvailableOffers } = require('./offerManager');
 require('dotenv').config();
+const { buildRequest } = require('./messages');
 
 const { getNetwork } = require('./config');
 
@@ -47,23 +48,23 @@ async function main() {
   const selectedOffer = offers[0];
   console.log(`Selected offer from provider: ${selectedOffer.provider}`);
 
-  // Step 3: Payment
-  console.log('\n *** Step 3: Sending payment of 0.1 XRP ***');
+  // Step 3: Consumer sends purchase request
+  console.log('\n *** Step 3: Sending the purchase request ***');
 
-  const paymentResult = await makePayment(
+  const requestResult = await sendRequest(
     consumerWallet,
     selectedOffer.provider,
     consumerPublicKey,
     selectedOffer.txHash
   );
 
-  if (!paymentResult.success) {
-    console.error('❌ Payment failed');
+  if (!requestResult.success) {
+    console.error('❌ Request failed');
     process.exit(1);
   }
 
-  console.log('Payment successful!');
-  console.log('Hash:', paymentResult.txHash);
+  console.log('Request successful!');
+  console.log('Hash:', requestResult.txHash);
 
   // Step 4: Wait credentials
   console.log('\n *** Step 4: Waiting for access credentials ***');
@@ -77,9 +78,9 @@ async function main() {
 }
 
 /**
- * Makes payment to provider
+ * Sends the purchase request to the provider
  */
-async function makePayment(
+async function sendRequest(
   consumerWallet,
   providerAddress,
   consumerPublicKey,
@@ -90,33 +91,9 @@ async function makePayment(
   await client.connect();
 
   try {
-    console.log("Payment offerTxHash:", offerTxHash);//AV
-    const memoData = JSON.stringify({
-      type: 'payment_with_encryption_key',
-      offerTxHash: offerTxHash,
-      publicKeyX25519: consumerPublicKey
-    });
-
-    const tx = {
-      TransactionType: 'Payment',
-      Account: consumerWallet.classicAddress,
-      Destination: providerAddress,
-      Amount: '100000',
-      SourceTag: 2606210005,
-      Memos: [{
-        Memo: {
-          MemoData: Buffer.from(
-            memoData,
-            'utf8'
-          )
-          .toString('hex')
-          .toUpperCase(),
-          MemoType: Buffer.from('payment_with_key') //AV
-          .toString('hex')
-          .toUpperCase()
-        }
-      }]
-    };
+    console.log("Request offer:", offerTxHash);
+    
+    const tx = buildRequest(consumerWallet.classicAddress, providerAddress, consumerPublicKey, offerTxHash);
 
     const prepared = await client.autofill(tx);
     const signed = consumerWallet.sign(prepared);
