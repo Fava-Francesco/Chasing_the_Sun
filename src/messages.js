@@ -11,7 +11,7 @@ const xrpl = require('xrpl');
  * @returns {Object} The Payment transaction, not signed.
  */
 function buildRequest(consumerAddress, providerAddress, consumerPublicKey, offerTxHash) {
-  const message = { publicKey: consumerPublicKey, offerTxHash: offerTxHash };
+  const message = { consumerPublicKey: consumerPublicKey, offerTxHash: offerTxHash };
 
   return {
     TransactionType: 'Payment',
@@ -28,6 +28,33 @@ function buildRequest(consumerAddress, providerAddress, consumerPublicKey, offer
   };
 }
 
+/**
+ * Reads a transaction received by the provider and, if it is a purchase request, takes out the data needed to answer it.
+ * It does not check which offer the request is for.
+ * @param {Object} transaction - A transaction received by the provider.
+ * @returns {Object|null} The consumer's address, the consumer's public key and the unique code of the offer, or null if the transaction is not a purchase request.
+ */
+function readRequest(transaction) {
+  if (!transaction.Memos) {
+    return null;
+  }
+  
+  const memo = transaction.Memos[0].Memo;
+
+  if (xrpl.convertHexToString(memo.MemoType) !== 'purchase_request') {
+    return null;
+  }
+
+  const message = JSON.parse(xrpl.convertHexToString(memo.MemoData));
+
+  return {
+    consumerAddress: transaction.Account,
+    consumerPublicKey: message.consumerPublicKey,
+    offerTxHash: message.offerTxHash
+  };
+}
+
 module.exports = {
-  buildRequest
+  buildRequest,
+  readRequest
 };

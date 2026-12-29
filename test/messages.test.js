@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const xrpl = require('xrpl');
 const { 
-  buildRequest 
+  buildRequest,
+  readRequest
 } = require('../src/messages');
 
 test('builds a request that goes from the consumer to the provider and costs 1 drop', () => {
@@ -26,5 +27,31 @@ test('writes the public key and the offer in the memo of the request', () => {
   const message = JSON.parse(xrpl.convertHexToString(memo.MemoData));
 
   assert.strictEqual(type, 'purchase_request');
-  assert.deepStrictEqual(message, { publicKey: 'bobPublicKey', offerTxHash: 'aliceOffer' });
+  assert.deepStrictEqual(message, { consumerPublicKey: 'bobPublicKey', offerTxHash: 'aliceOffer' });
+});
+
+test('reads the request that the consumer has written', () => {
+  const transaction = buildRequest('rBob', 'rAlice', 'bobPublicKey', 'aliceOffer');
+
+  const request = readRequest(transaction);
+
+  assert.deepStrictEqual(request, {
+    consumerAddress: 'rBob',
+    consumerPublicKey: 'bobPublicKey',
+    offerTxHash: 'aliceOffer'
+  });
+});
+
+test('returns null when the transaction is not a request', () => {
+  const transaction = {
+    Memos: [{ Memo: { MemoType: xrpl.convertStringToHex('not_purchase_request') } }]
+  };
+
+  assert.strictEqual(readRequest(transaction), null);
+});
+
+test('returns null when the transaction has no memo', () => {
+  const transaction = { TransactionType: 'Payment' };
+
+  assert.strictEqual(readRequest(transaction), null);
 });
