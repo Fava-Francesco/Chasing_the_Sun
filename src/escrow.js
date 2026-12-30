@@ -20,7 +20,11 @@ function createEscrowKey() {
  */
 function createCondition(key) {
   checkKeyLength(key);
-  const hash = crypto.createHash('sha256').update(key).digest('hex').toUpperCase();
+  const hash = crypto
+    .createHash('sha256')
+    .update(key)
+    .digest('hex')
+    .toUpperCase();
   return 'A0258020' + hash + '810120';
 }
 
@@ -79,14 +83,20 @@ async function decryptWithKey(encrypted, key) {
  * @param {number} deadline - After this moment, the consumer can take the money back. In milliseconds, like Date.now().
  * @returns {Object} The EscrowCreate transaction, not signed.
  */
-function buildEscrowCreate(consumerAddress, providerAddress, amount, condition, deadline) {
+function buildEscrowCreate(
+  consumerAddress,
+  providerAddress,
+  amount,
+  condition,
+  deadline,
+) {
   return {
     TransactionType: 'EscrowCreate',
     Account: consumerAddress,
     Destination: providerAddress,
     Amount: amount,
     Condition: condition,
-    CancelAfter: xrpl.unixTimeToRippleTime(deadline)
+    CancelAfter: xrpl.unixTimeToRippleTime(deadline),
   };
 }
 
@@ -102,7 +112,12 @@ function buildEscrowCreate(consumerAddress, providerAddress, amount, condition, 
  * @returns {Object} The EscrowFinish transaction, not signed.
  * @throws {Error} If the key is not 32 bytes long.
  */
-function buildEscrowFinish(providerAddress, consumerAddress, escrowSequence, key) {
+function buildEscrowFinish(
+  providerAddress,
+  consumerAddress,
+  escrowSequence,
+  key,
+) {
   checkKeyLength(key);
   return {
     TransactionType: 'EscrowFinish',
@@ -110,7 +125,7 @@ function buildEscrowFinish(providerAddress, consumerAddress, escrowSequence, key
     Owner: consumerAddress,
     OfferSequence: escrowSequence,
     Condition: createCondition(key),
-    Fulfillment: createFulfillment(key)
+    Fulfillment: createFulfillment(key),
   };
 }
 
@@ -127,7 +142,7 @@ function buildEscrowCancel(consumerAddress, escrowSequence) {
     TransactionType: 'EscrowCancel',
     Account: consumerAddress,
     Owner: consumerAddress,
-    OfferSequence: escrowSequence
+    OfferSequence: escrowSequence,
   };
 }
 
@@ -137,13 +152,13 @@ function checkKeyLength(key) {
   }
 }
 
-module.exports = { 
-  createEscrowKey, 
-  createCondition, 
-  createFulfillment, 
-  encryptWithKey, 
-  decryptWithKey, 
+module.exports = {
+  createEscrowKey,
+  createCondition,
+  createFulfillment,
+  encryptWithKey,
+  decryptWithKey,
   buildEscrowCreate,
   buildEscrowFinish,
-  buildEscrowCancel
+  buildEscrowCancel,
 };

@@ -10,8 +10,16 @@ const xrpl = require('xrpl');
  * @param {string} offerTxHash - The unique code of the offer that the consumer wants to buy (the hash of its transaction).
  * @returns {Object} The Payment transaction, not signed.
  */
-function buildRequest(consumerAddress, providerAddress, consumerPublicKey, offerTxHash) {
-  const message = { consumerPublicKey: consumerPublicKey, offerTxHash: offerTxHash };
+function buildRequest(
+  consumerAddress,
+  providerAddress,
+  consumerPublicKey,
+  offerTxHash,
+) {
+  const message = {
+    consumerPublicKey: consumerPublicKey,
+    offerTxHash: offerTxHash,
+  };
 
   return {
     TransactionType: 'Payment',
@@ -19,12 +27,14 @@ function buildRequest(consumerAddress, providerAddress, consumerPublicKey, offer
     Destination: providerAddress,
     Amount: '1',
     SourceTag: 2606210005,
-    Memos: [{
-      Memo: {
-        MemoType: xrpl.convertStringToHex('purchase_request'),
-        MemoData: xrpl.convertStringToHex(JSON.stringify(message))
-      }
-    }]
+    Memos: [
+      {
+        Memo: {
+          MemoType: xrpl.convertStringToHex('purchase_request'),
+          MemoData: xrpl.convertStringToHex(JSON.stringify(message)),
+        },
+      },
+    ],
   };
 }
 
@@ -38,7 +48,7 @@ function readRequest(transaction) {
   if (!transaction.Memos) {
     return null;
   }
-  
+
   const memo = transaction.Memos[0].Memo;
 
   if (!memo.MemoType) {
@@ -74,11 +84,11 @@ function readRequest(transaction) {
   return {
     consumerAddress: transaction.Account,
     consumerPublicKey: consumerPublicKey,
-    offerTxHash: offerTxHash
+    offerTxHash: offerTxHash,
   };
 }
 
 module.exports = {
   buildRequest,
-  readRequest
+  readRequest,
 };

@@ -1,14 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { 
-  createEscrowKey, 
-  createCondition, 
-  createFulfillment, 
-  encryptWithKey, 
+const {
+  createEscrowKey,
+  createCondition,
+  createFulfillment,
+  encryptWithKey,
   decryptWithKey,
   buildEscrowCreate,
   buildEscrowFinish,
-  buildEscrowCancel
+  buildEscrowCancel,
 } = require('../src/escrow');
 
 test('creates a key of 32 bytes', () => {
@@ -24,16 +24,18 @@ test('creates a different key every time', () => {
 
 test('returns the expected condition for a known key', () => {
   const key = Buffer.alloc(32);
-  const expected = 'A0258020' + '66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925'.toUpperCase() + '810120';
+  const expected =
+    'A0258020' +
+    '66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925'.toUpperCase() +
+    '810120';
   assert.strictEqual(createCondition(key), expected);
 });
 
 test('gives a clear error when the key is not 32 bytes long', () => {
   const shortKey = Buffer.alloc(16);
-  assert.throws(
-    () => createCondition(shortKey),
-    { message: 'The escrow key must be 32 bytes long' }
-  );
+  assert.throws(() => createCondition(shortKey), {
+    message: 'The escrow key must be 32 bytes long',
+  });
 });
 
 test('returns the expected fulfillment for a known key', () => {
@@ -44,10 +46,9 @@ test('returns the expected fulfillment for a known key', () => {
 
 test('refuses to create a fulfillment when the key is not 32 bytes long', () => {
   const shortKey = Buffer.alloc(16);
-  assert.throws(
-    () => createFulfillment(shortKey),
-    { message: 'The escrow key must be 32 bytes long' }
-  );
+  assert.throws(() => createFulfillment(shortKey), {
+    message: 'The escrow key must be 32 bytes long',
+  });
 });
 
 test('decrypts what was encrypted with the same key', async () => {
@@ -65,10 +66,9 @@ test('cannot decrypt with a different key', async () => {
   const wrongKey = createEscrowKey();
   const encrypted = await encryptWithKey(Buffer.from('access details'), key);
 
-  await assert.rejects(
-    () => decryptWithKey(encrypted, wrongKey),
-    { message: 'wrong secret key for the given ciphertext' }
-  );
+  await assert.rejects(() => decryptWithKey(encrypted, wrongKey), {
+    message: 'wrong secret key for the given ciphertext',
+  });
 });
 
 test('cannot decrypt if ciphertext was changed', async () => {
@@ -76,10 +76,9 @@ test('cannot decrypt if ciphertext was changed', async () => {
   const encrypted = await encryptWithKey(Buffer.from('access details'), key);
   encrypted[encrypted.length - 1] ^= 1;
 
-  await assert.rejects(
-    () => decryptWithKey(encrypted, key),
-    { message: 'wrong secret key for the given ciphertext' }
-  );
+  await assert.rejects(() => decryptWithKey(encrypted, key), {
+    message: 'wrong secret key for the given ciphertext',
+  });
 });
 
 test('cannot decrypt if the nonce was changed', async () => {
@@ -87,10 +86,9 @@ test('cannot decrypt if the nonce was changed', async () => {
   const encrypted = await encryptWithKey(Buffer.from('access details'), key);
   encrypted[0] ^= 1;
 
-  await assert.rejects(
-    () => decryptWithKey(encrypted, key),
-    { message: 'wrong secret key for the given ciphertext' }
-  );
+  await assert.rejects(() => decryptWithKey(encrypted, key), {
+    message: 'wrong secret key for the given ciphertext',
+  });
 });
 
 test('gives a different result every time for the same content and key', async () => {
@@ -108,10 +106,9 @@ test('encryption requires a 32 bytes long key', async () => {
   const wrongKey = key.subarray(0, 31);
   const content = Buffer.from('access details');
 
-  await assert.rejects(
-    () => encryptWithKey(content, wrongKey),
-    { message: 'The escrow key must be 32 bytes long' }
-  );
+  await assert.rejects(() => encryptWithKey(content, wrongKey), {
+    message: 'The escrow key must be 32 bytes long',
+  });
 });
 
 test('decryption requires a 32 bytes long key', async () => {
@@ -121,17 +118,22 @@ test('decryption requires a 32 bytes long key', async () => {
 
   const encrypted = await encryptWithKey(content, key);
 
-  await assert.rejects(
-    () => decryptWithKey(encrypted, wrongKey),
-    { message: 'The escrow key must be 32 bytes long' }
-  );
+  await assert.rejects(() => decryptWithKey(encrypted, wrongKey), {
+    message: 'The escrow key must be 32 bytes long',
+  });
 });
 
 test('builds the transaction that locks the money', () => {
   const condition = createCondition(Buffer.alloc(32));
   const deadline = Date.UTC(2000, 0, 1, 0, 5); // JavaScript's time, must be converted to XRPL's one
 
-  const transaction = buildEscrowCreate('rBob', 'rAlice', '100000', condition, deadline);
+  const transaction = buildEscrowCreate(
+    'rBob',
+    'rAlice',
+    '100000',
+    condition,
+    deadline,
+  );
 
   assert.deepStrictEqual(transaction, {
     TransactionType: 'EscrowCreate',
@@ -139,7 +141,7 @@ test('builds the transaction that locks the money', () => {
     Destination: 'rAlice',
     Amount: '100000',
     Condition: condition,
-    CancelAfter: 300 // 5 minutes in seconds
+    CancelAfter: 300, // 5 minutes in seconds
   });
 });
 
@@ -154,7 +156,7 @@ test('builds the transaction that collects the money', () => {
     Owner: 'rBob',
     OfferSequence: 42,
     Condition: createCondition(key),
-    Fulfillment: createFulfillment(key)
+    Fulfillment: createFulfillment(key),
   });
 });
 
@@ -165,6 +167,6 @@ test('builds the transaction that refunds the consumer', () => {
     TransactionType: 'EscrowCancel',
     Account: 'rBob',
     Owner: 'rBob',
-    OfferSequence: 42
+    OfferSequence: 42,
   });
 });

@@ -82,7 +82,7 @@ async function main() {
 
 /**
  * Sends the purchase request to the provider, with a payment of 1 drop.
- * It signs and sends the transaction prepared by buildRequest. 
+ * It signs and sends the transaction prepared by buildRequest.
  * The actual payment comes later, with the escrow.
  * @param {Object} consumerWallet - The consumer's wallet, which signs and pays the transaction.
  * @param {string} providerAddress - Who receives the payment.
@@ -102,9 +102,14 @@ async function sendRequest(
   await client.connect();
 
   try {
-    console.log("Request offer:", offerTxHash);
-    
-    const tx = buildRequest(consumerWallet.classicAddress, providerAddress, consumerPublicKey, offerTxHash);
+    console.log('Request offer:', offerTxHash);
+
+    const tx = buildRequest(
+      consumerWallet.classicAddress,
+      providerAddress,
+      consumerPublicKey,
+      offerTxHash,
+    );
 
     const prepared = await client.autofill(tx);
     const signed = consumerWallet.sign(prepared);

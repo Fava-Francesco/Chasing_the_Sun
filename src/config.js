@@ -9,7 +9,9 @@ const networks = require('./networks.json');
 function getNetwork(name = 'testnet') {
   const network = networks[name];
   if (network === undefined) {
-    throw new Error('Unknown network "' + name + '". Use one of: testnet, mainnet');
+    throw new Error(
+      'Unknown network "' + name + '". Use one of: testnet, mainnet',
+    );
   }
   return { name: name, server: network.server, board: network.board };
 }
