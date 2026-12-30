@@ -94,3 +94,16 @@ test('returns null when the offer is missing', () => {
 
   assert.strictEqual(readRequest(transaction), null);
 });
+
+test('returns null when the memo has no subject', () => {
+  const message = { consumerPublicKey: 'bobPublicKey', offerTxHash: 'aliceOffer' };
+  const transaction = { 
+    Memos: [{ 
+      Memo: { 
+        MemoData: xrpl.convertStringToHex(JSON.stringify(message)) 
+      } 
+    }] 
+  };
+
+  assert.strictEqual(readRequest(transaction), null);
+});

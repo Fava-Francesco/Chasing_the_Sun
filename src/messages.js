@@ -41,6 +41,10 @@ function readRequest(transaction) {
   
   const memo = transaction.Memos[0].Memo;
 
+  if (!memo.MemoType) {
+    return null;
+  }
+
   if (xrpl.convertHexToString(memo.MemoType) !== 'purchase_request') {
     return null;
   }
