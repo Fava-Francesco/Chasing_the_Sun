@@ -107,3 +107,16 @@ test('returns null when the memo has no subject', () => {
 
   assert.strictEqual(readRequest(transaction), null);
 });
+
+test('returns null when the message is empty', () => {
+  const transaction = { 
+    Memos: [{ 
+      Memo: { 
+        MemoType: xrpl.convertStringToHex('purchase_request'),
+        MemoData: xrpl.convertStringToHex('null')
+      } 
+    }] 
+  };
+
+  assert.strictEqual(readRequest(transaction), null);
+});

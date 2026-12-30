@@ -57,6 +57,10 @@ function readRequest(transaction) {
     return null;
   }
 
+  if (!message) {
+    return null;
+  }
+
   const consumerPublicKey = message.consumerPublicKey;
   const offerTxHash = message.offerTxHash;
 
