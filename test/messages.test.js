@@ -68,3 +68,29 @@ test('returns null when the message cannot be read', () => {
 
   assert.strictEqual(readRequest(transaction), null);
 });
+
+test('returns null when the public key is missing', () => {
+  const transaction = {
+    Memos: [{
+      Memo: {
+        MemoType: xrpl.convertStringToHex('purchase_request'),
+        MemoData: xrpl.convertStringToHex(JSON.stringify({ offerTxHash: 'aliceOffer' }))
+      }
+    }]
+  };
+
+  assert.strictEqual(readRequest(transaction), null);
+});
+
+test('returns null when the offer is missing', () => {
+  const transaction = {
+    Memos: [{
+      Memo: {
+        MemoType: xrpl.convertStringToHex('purchase_request'),
+        MemoData: xrpl.convertStringToHex(JSON.stringify({ consumerPublicKey: 'bobPublicKey' }))
+      }
+    }]
+  };
+
+  assert.strictEqual(readRequest(transaction), null);
+});

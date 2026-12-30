@@ -53,10 +53,20 @@ function readRequest(transaction) {
     return null;
   }
 
+  const consumerPublicKey = message.consumerPublicKey;
+  const offerTxHash = message.offerTxHash;
+
+  if (consumerPublicKey === undefined) {
+    return null;
+  }
+  if (offerTxHash === undefined) {
+    return null;
+  }
+
   return {
     consumerAddress: transaction.Account,
-    consumerPublicKey: message.consumerPublicKey,
-    offerTxHash: message.offerTxHash
+    consumerPublicKey: consumerPublicKey,
+    offerTxHash: offerTxHash
   };
 }
 
