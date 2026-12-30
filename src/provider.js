@@ -1,7 +1,7 @@
 const xrpl = require('xrpl');
 const {
   publishOffer,
-  findIncomingPayment,
+  findIncomingRequest,
   sendEncryptedAccess,
 } = require('./offerManager');
 require('dotenv').config();
@@ -47,7 +47,7 @@ async function main() {
   while (!payment) {
     await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL));
 
-    payment = await findIncomingPayment(
+    payment = await findIncomingRequest(
       providerWallet.classicAddress,
       result.txHash,
     );

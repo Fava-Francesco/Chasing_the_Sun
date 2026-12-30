@@ -2,6 +2,7 @@ const xrpl = require('xrpl');
 const { encryptServiceData } = require('./cryptoUtils');
 
 const { getNetwork } = require('./config');
+const { readRequest } = require('./messages');
 
 const network = getNetwork(process.env.XRPL_NETWORK);
 const XRPL_SERVER = network.server;
@@ -160,14 +161,17 @@ async function findAvailableOffers() {
 }
 
 /**
- * Looks for the payment of a consumer for a certain offer.
- * It reads only the last 50 transactions of the provider, and ignores the ones with a wrong amount, a wrong offer or a public key that is not valid.
- * @param {string} providerAddress - Who receives the payment.
+ * Looks for a request to buy a certain offer of the provider.
+ * It reads only the last 50 transactions of the provider. It ignores:
+ * - the transactions that are not purchase requests
+ * - the requests whose offerTxHash is different from the one given
+ * - the requests whose public key is not a string of 64 characters
+ * @param {string} providerAddress - Who receives the request.
  * @param {string} offerTxHash - The unique code of the offer (the hash of its transaction).
- * @returns {Promise} An object with consumerAddress, consumerPublicKey, offerTxHash and txHash (the hash of the payment), or null if there is no such payment, or if the ledger could not be read.
+ * @returns {Promise} An object with consumerAddress, consumerPublicKey, offerTxHash, or null if there is no such request, or if the ledger could not be read.
  * @throws {Error} If the connection to the ledger fails.
  */
-async function findIncomingPayment(providerAddress, offerTxHash) {
+async function findIncomingRequest(providerAddress, offerTxHash) {
   const client = new xrpl.Client(XRPL_SERVER);
   await client.connect();
 
@@ -182,48 +186,39 @@ async function findIncomingPayment(providerAddress, offerTxHash) {
 
     for (const tx of response.result.transactions) {
       const transaction = tx.tx_json ?? tx.tx ?? tx;
+
       if (!transaction || transaction.TransactionType !== 'Payment') {
         continue;
       }
-      if (
-        transaction.Destination === providerAddress &&
-        (transaction.Amount === '100000' ||
-          transaction.DeliverMax === '100000') &&
-        transaction.Memos &&
-        transaction.Memos[0] &&
-        transaction.Memos[0].Memo &&
-        transaction.Memos[0].Memo.MemoType ===
-          Buffer.from('payment_with_key').toString('hex').toUpperCase()
-      ) {
-        let memoData;
 
-        try {
-          memoData = JSON.parse(
-            Buffer.from(transaction.Memos[0].Memo.MemoData, 'hex').toString(),
-          );
-        } catch {
-          continue;
-        }
-        if (
-          !memoData.publicKeyX25519 ||
-          typeof memoData.publicKeyX25519 !== 'string' ||
-          memoData.publicKeyX25519.length !== 64 ||
-          memoData.offerTxHash !== offerTxHash
-        ) {
-          continue;
-        }
-        console.log('PAYMENT ACCEPTED'); //AV
-        return {
-          consumerAddress: transaction.Account,
-          consumerPublicKey: memoData.publicKeyX25519,
-          offerTxHash: memoData.offerTxHash,
-          txHash: tx.hash,
-        };
+      if (transaction.Destination !== providerAddress) {
+        continue;
       }
+
+      const request = readRequest(transaction);
+
+      if (request === null) {
+        continue;
+      }
+
+      if (request.offerTxHash !== offerTxHash) {
+        continue;
+      }
+
+      if (
+        typeof request.consumerPublicKey !== 'string' ||
+        request.consumerPublicKey.length !== 64
+      ) {
+        continue;
+      }
+
+      console.log('REQUEST ACCEPTED');
+
+      return request;
     }
     return null;
   } catch (error) {
-    console.error('Error searching payment:', error);
+    console.error('Error searching request:', error);
     return null;
   } finally {
     await client.disconnect();
@@ -306,6 +301,6 @@ async function sendEncryptedAccess(
 module.exports = {
   publishOffer,
   findAvailableOffers,
-  findIncomingPayment,
+  findIncomingRequest,
   sendEncryptedAccess,
 };
