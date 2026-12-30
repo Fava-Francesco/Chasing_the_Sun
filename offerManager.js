@@ -6,9 +6,11 @@ const BULLETIN_BOARD_ADDRESS = 'r9kMwQfVpvdgK7RBRmBmDSNrhFeP2RExvx';
 
 
 /**
- * Converte una data nel fuso orario AoE (UTC-12).
- * @param {Date|string|number} date - Oggetto Date, timestamp o stringa valida.
- * @returns {Date} Data convertita in AoE.
+ * Gives the day in the AoE time zone (Anywhere on Earth, UTC-12) at a certain moment.
+ * The provider and the consumer use it to agree on what "today" means.
+ * @param {Date|string|number} date - The moment, as a Date object, a text or a timestamp in milliseconds.
+ * @returns {string} The day, written as YYYY-MM-DD.
+ * @throws {Error} If the date is not valid.
  */
 function getAoEDate(date) {
     const d = new Date(date);
@@ -26,7 +28,11 @@ function getAoEDate(date) {
 
 
 /**
- * Publishes a daily offer (2 hours, AoE timezone)
+ * Publishes the provider's offer for today (2 hours, AoE time zone) on the bulletin board.
+ * The offer is written in the memo of a payment of 1 drop to the board's address.
+ * @param {Object} providerWallet - The provider's wallet, which signs and pays the transaction.
+ * @returns {Promise} An object: success tells if the offer was published. If it was, txHash is the hash of the transaction, otherwise error says why.
+ * @throws {Error} If the connection to the ledger fails.
  */
 async function publishOffer(providerWallet) {
   const client = new xrpl.Client(XRPL_SERVER);
@@ -88,7 +94,10 @@ async function publishOffer(providerWallet) {
 
 
 /**
- * Finds available offers for today (AoE timezone)
+ * Finds the offers available today (AoE time zone) on the bulletin board.
+ * It reads only the last 100 transactions of the board, and ignores the ones that are not offers.
+ * @returns {Promise} A list of offers, each with provider, date, hours and txHash. The list is empty if there are no offers, or if the board could not be read.
+ * @throws {Error} If the connection to the ledger fails.
  */
 async function findAvailableOffers() {
   const client = new xrpl.Client(XRPL_SERVER);
@@ -156,10 +165,14 @@ async function findAvailableOffers() {
   }
 }
 
-/*
- * Find Incoming Payment
+/**
+ * Looks for the payment of a consumer for a certain offer.
+ * It reads only the last 50 transactions of the provider, and ignores the ones with a wrong amount, a wrong offer or a public key that is not valid.
+ * @param {string} providerAddress - Who receives the payment.
+ * @param {string} offerTxHash - The unique code of the offer (the hash of its transaction).
+ * @returns {Promise} An object with consumerAddress, consumerPublicKey, offerTxHash and txHash (the hash of the payment), or null if there is no such payment, or if the ledger could not be read.
+ * @throws {Error} If the connection to the ledger fails.
  */
-
 async function findIncomingPayment(providerAddress, offerTxHash) {
   const client = new xrpl.Client(XRPL_SERVER);
   await client.connect();
@@ -236,7 +249,15 @@ async function findIncomingPayment(providerAddress, offerTxHash) {
 
 
 /**
- * Sends encrypted access data to the consumer
+ * Encrypts the access details with the consumer's public key, and sends them to the consumer.
+ * They are written in the memo of a payment of 1 drop.
+ * @param {Object} providerWallet - The provider's wallet, which signs and pays the transaction.
+ * @param {string} consumerAddress - Who receives the access details.
+ * @param {string} consumerPublicKey - The consumer's public key, 64 hexadecimal characters.
+ * @param {Object} serviceData - The access details: ip, username and password.
+ * @param {string} offerTxHash - The unique code of the offer, so that the consumer knows which purchase the details are for.
+ * @returns {Promise} true if the access details were sent, false otherwise.
+ * @throws {Error} If the connection to the ledger fails.
  */
 async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPublicKey, serviceData, offerTxHash) {
   const client = new xrpl.Client(XRPL_SERVER);
