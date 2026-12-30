@@ -45,7 +45,13 @@ function readRequest(transaction) {
     return null;
   }
 
-  const message = JSON.parse(xrpl.convertHexToString(memo.MemoData));
+  let message;
+
+  try {
+    message = JSON.parse(xrpl.convertHexToString(memo.MemoData));
+  } catch {
+    return null;
+  }
 
   return {
     consumerAddress: transaction.Account,

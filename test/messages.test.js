@@ -55,3 +55,16 @@ test('returns null when the transaction has no memo', () => {
 
   assert.strictEqual(readRequest(transaction), null);
 });
+
+test('returns null when the message cannot be read', () => {
+  const transaction = {
+    Memos: [{
+      Memo: {
+        MemoType: xrpl.convertStringToHex('purchase_request'),
+        MemoData: xrpl.convertStringToHex('hello')
+      }
+    }]
+  };
+
+  assert.strictEqual(readRequest(transaction), null);
+});
