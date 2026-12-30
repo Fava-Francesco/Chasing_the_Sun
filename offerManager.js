@@ -4,7 +4,6 @@ const { encryptServiceData } = require('./cryptoUtils');
 const XRPL_SERVER = 'wss://xrplcluster.com';
 const BULLETIN_BOARD_ADDRESS = 'r9kMwQfVpvdgK7RBRmBmDSNrhFeP2RExvx';
 
-
 /**
  * Gives the day in the AoE time zone (Anywhere on Earth, UTC-12) at a certain moment.
  * The provider and the consumer use it to agree on what "today" means.
@@ -13,18 +12,17 @@ const BULLETIN_BOARD_ADDRESS = 'r9kMwQfVpvdgK7RBRmBmDSNrhFeP2RExvx';
  * @throws {Error} If the date is not valid.
  */
 function getAoEDate(date) {
-    const d = new Date(date);
+  const d = new Date(date);
 
-    if (isNaN(d.getTime())) {
-        throw new Error("Invalid date.");
-    }
+  if (isNaN(d.getTime())) {
+    throw new Error('Invalid date.');
+  }
 
-    const utc = d.getTime() + d.getTimezoneOffset() * 60000;
-    const aoe = new Date(utc - 12 * 60 * 60000);
+  const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+  const aoe = new Date(utc - 12 * 60 * 60000);
 
-    return aoe.toISOString().substring(0,10);
+  return aoe.toISOString().substring(0, 10);
 }
-
 
 /**
  * Publishes the provider's offer for today (2 hours, AoE time zone) on the bulletin board.
@@ -41,7 +39,10 @@ async function publishOffer(providerWallet) {
     // Calculate today's date in AoE timezone (UTC-12)
     const today = new Date();
     const aoeDate = getAoEDate(today);
-    console.log("Publishing offer date (2 hours, from noon to 2pm CEST, i.e., from 10pm to midnight AoE):", aoeDate);
+    console.log(
+      'Publishing offer date (2 hours, from noon to 2pm CEST, i.e., from 10pm to midnight AoE):',
+      aoeDate,
+    );
 
     // Prepare offer data
     const offerData = {
@@ -50,10 +51,10 @@ async function publishOffer(providerWallet) {
       provider: providerWallet.classicAddress,
       hours: 2,
       timezone: 'AoE',
-      status: 'available'
+      status: 'available',
     };
 
-    const memoData = JSON.stringify({offer: offerData});
+    const memoData = JSON.stringify({ offer: offerData });
 
     // Send transaction to bulletin board
     const tx = {
@@ -62,17 +63,15 @@ async function publishOffer(providerWallet) {
       Destination: BULLETIN_BOARD_ADDRESS,
       Amount: '1',
       SourceTag: 2606210005,
-      Memos: [{
-        Memo: {
-          MemoData: Buffer.from(memoData)
-            .toString('hex')
-            .toUpperCase(),
+      Memos: [
+        {
+          Memo: {
+            MemoData: Buffer.from(memoData).toString('hex').toUpperCase(),
 
-          MemoType: Buffer.from('daily_offer')
-            .toString('hex')
-            .toUpperCase()
-        }
-      }]
+            MemoType: Buffer.from('daily_offer').toString('hex').toUpperCase(),
+          },
+        },
+      ],
     };
 
     const prepared = await client.autofill(tx);
@@ -81,16 +80,14 @@ async function publishOffer(providerWallet) {
 
     return {
       success: result.result.meta.TransactionResult === 'tesSUCCESS',
-      txHash: result.result.hash
+      txHash: result.result.hash,
     };
-
   } catch (error) {
     return { success: false, error: error.message };
   } finally {
     await client.disconnect();
   }
 }
-
 
 /**
  * Finds the offers available today (AoE time zone) on the bulletin board.
@@ -104,7 +101,7 @@ async function findAvailableOffers() {
 
   try {
     const today = getAoEDate(new Date());
-    console.log("Consumer searching AoE date:", today); //AV
+    console.log('Consumer searching AoE date:', today); //AV
 
     // Fetch recent transactions from bulletin board
     const response = await client.request({
@@ -112,50 +109,45 @@ async function findAvailableOffers() {
       account: BULLETIN_BOARD_ADDRESS,
       ledger_index_min: -1,
       ledger_index_max: -1,
-      limit: 100
+      limit: 100,
     });
-    
+
     const offers = [];
-      for (const tx of response.result.transactions) {
-        const transaction = tx.tx_json || tx; //AV    
-        if (
-          transaction.Memos &&
-          transaction.Memos[0] &&
-          transaction.Memos[0].Memo &&
-          transaction.Memos[0].Memo.MemoType ===
-          Buffer.from('daily_offer')
-            .toString('hex')
-            .toUpperCase()
-        ) {
+    for (const tx of response.result.transactions) {
+      const transaction = tx.tx_json || tx; //AV
+      if (
+        transaction.Memos &&
+        transaction.Memos[0] &&
+        transaction.Memos[0].Memo &&
+        transaction.Memos[0].Memo.MemoType ===
+          Buffer.from('daily_offer').toString('hex').toUpperCase()
+      ) {
         let memoData;
 
         try {
           memoData = JSON.parse(
-            Buffer.from(
-              transaction.Memos[0].Memo.MemoData,
-              'hex'
-            ).toString()
+            Buffer.from(transaction.Memos[0].Memo.MemoData, 'hex').toString(),
           );
         } catch {
           continue;
         }
         // Filter only today's available offers
-        if (memoData.offer &&
-            memoData.offer.date === today && 
-            memoData.offer.status === 'available'
+        if (
+          memoData.offer &&
+          memoData.offer.date === today &&
+          memoData.offer.status === 'available'
         ) {
           offers.push({
             provider: memoData.offer.provider,
             date: memoData.offer.date,
             hours: memoData.offer.hours,
-            txHash: tx.hash //AV
+            txHash: tx.hash, //AV
           });
         }
       }
     }
 
     return offers;
-
   } catch (error) {
     console.error('Error searching offers:', error);
     return [];
@@ -163,7 +155,6 @@ async function findAvailableOffers() {
     await client.disconnect();
   }
 }
-
 
 /**
  * Looks for the payment of a consumer for a certain offer.
@@ -178,75 +169,63 @@ async function findIncomingPayment(providerAddress, offerTxHash) {
   await client.connect();
 
   try {
-
     const response = await client.request({
       command: 'account_tx',
       account: providerAddress,
       ledger_index_min: -1,
       ledger_index_max: -1,
-      limit: 50
+      limit: 50,
     });
 
     for (const tx of response.result.transactions) {
-       const transaction = tx.tx_json ?? tx.tx ?? tx;      
-      if (
-        !transaction ||
-        transaction.TransactionType !== 'Payment'
-      ) {
+      const transaction = tx.tx_json ?? tx.tx ?? tx;
+      if (!transaction || transaction.TransactionType !== 'Payment') {
         continue;
       }
       if (
         transaction.Destination === providerAddress &&
-        (transaction.Amount === '100000' || transaction.DeliverMax === '100000') &&
+        (transaction.Amount === '100000' ||
+          transaction.DeliverMax === '100000') &&
         transaction.Memos &&
         transaction.Memos[0] &&
         transaction.Memos[0].Memo &&
         transaction.Memos[0].Memo.MemoType ===
-          Buffer.from('payment_with_key')
-            .toString('hex')
-            .toUpperCase()
+          Buffer.from('payment_with_key').toString('hex').toUpperCase()
       ) {
         let memoData;
 
         try {
           memoData = JSON.parse(
-            Buffer.from(
-              transaction.Memos[0].Memo.MemoData,
-              'hex'
-            ).toString()
+            Buffer.from(transaction.Memos[0].Memo.MemoData, 'hex').toString(),
           );
         } catch {
           continue;
         }
         if (
           !memoData.publicKeyX25519 ||
-          typeof memoData.publicKeyX25519 !== "string" ||
+          typeof memoData.publicKeyX25519 !== 'string' ||
           memoData.publicKeyX25519.length !== 64 ||
           memoData.offerTxHash !== offerTxHash
         ) {
           continue;
         }
-        console.log("PAYMENT ACCEPTED");//AV
+        console.log('PAYMENT ACCEPTED'); //AV
         return {
           consumerAddress: transaction.Account,
           consumerPublicKey: memoData.publicKeyX25519,
           offerTxHash: memoData.offerTxHash,
-          txHash: tx.hash
+          txHash: tx.hash,
         };
       }
     }
     return null;
-  } catch(error) {
-    console.error(
-      'Error searching payment:',
-      error
-    );
+  } catch (error) {
+    console.error('Error searching payment:', error);
     return null;
   } finally {
     await client.disconnect();
   }
 }
-
 
 /**
  * Encrypts the access details with the consumer's public key, and sends them to the consumer.
@@ -259,7 +238,13 @@ async function findIncomingPayment(providerAddress, offerTxHash) {
  * @returns {Promise} true if the access details were sent, false otherwise.
  * @throws {Error} If the connection to the ledger fails.
  */
-async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPublicKey, serviceData, offerTxHash) {
+async function sendEncryptedAccess(
+  providerWallet,
+  consumerAddress,
+  consumerPublicKey,
+  serviceData,
+  offerTxHash,
+) {
   const client = new xrpl.Client(XRPL_SERVER);
   await client.connect();
 
@@ -277,10 +262,10 @@ async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPubl
     const encrypted = await encryptServiceData(serviceData, consumerPublicKey);
 
     const memoData = JSON.stringify({
-        type: "encrypted_access",
-        offerTxHash: offerTxHash,
-        provider: providerWallet.classicAddress,
-        encryptedData: encrypted.toString("hex")
+      type: 'encrypted_access',
+      offerTxHash: offerTxHash,
+      provider: providerWallet.classicAddress,
+      encryptedData: encrypted.toString('hex'),
     });
 
     // Send encrypted data to consumer
@@ -290,16 +275,16 @@ async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPubl
       Destination: consumerAddress,
       Amount: '1',
       SourceTag: 2606210005,
-      Memos: [{
-        Memo: {
-          MemoData: Buffer.from(memoData)
-            .toString('hex')
-            .toUpperCase(),
-          MemoType: Buffer.from('encrypted_access')
-            .toString('hex')
-            .toUpperCase()
-        }
-      }]
+      Memos: [
+        {
+          Memo: {
+            MemoData: Buffer.from(memoData).toString('hex').toUpperCase(),
+            MemoType: Buffer.from('encrypted_access')
+              .toString('hex')
+              .toUpperCase(),
+          },
+        },
+      ],
     };
 
     const prepared = await client.autofill(tx);
@@ -307,7 +292,6 @@ async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPubl
     const result = await client.submitAndWait(signed.tx_blob);
 
     return result.result.meta.TransactionResult === 'tesSUCCESS';
-
   } catch (error) {
     console.error('Error sending encrypted access:', error);
     return false;
@@ -316,10 +300,9 @@ async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPubl
   }
 }
 
-
 module.exports = {
   publishOffer,
   findAvailableOffers,
   findIncomingPayment,
-  sendEncryptedAccess
+  sendEncryptedAccess,
 };

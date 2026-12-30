@@ -22,15 +22,18 @@ async function main() {
   console.log('\n *** Step 1: Generating a new key pair ***');
   const consumerKeyPair = sodium.crypto_box_keypair();
 
-  const consumerPublicKey =
-    Buffer.from(consumerKeyPair.publicKey).toString("hex");
+  const consumerPublicKey = Buffer.from(consumerKeyPair.publicKey).toString(
+    'hex',
+  );
 
   if (consumerPublicKey.length !== 64) {
     throw new Error('Invalid X25519 public key length');
   }
 
   console.log('Consumer public key:', consumerPublicKey);
-  console.log('X25519 key pair generated successfully! \nRequired to encrypt your credentials and enable secure access to the service.');
+  console.log(
+    'X25519 key pair generated successfully! \nRequired to encrypt your credentials and enable secure access to the service.',
+  );
 
   // Step 2: Search offers
   console.log('\n *** Step 2: Searching for available offers ***');
@@ -52,7 +55,7 @@ async function main() {
     consumerWallet,
     selectedOffer.provider,
     consumerPublicKey,
-    selectedOffer.txHash
+    selectedOffer.txHash,
   );
 
   if (!paymentResult.success) {
@@ -70,7 +73,7 @@ async function main() {
     consumerWallet,
     consumerKeyPair,
     selectedOffer.txHash,
-    selectedOffer.provider
+    selectedOffer.provider,
   );
 }
 
@@ -88,18 +91,18 @@ async function makePayment(
   consumerWallet,
   providerAddress,
   consumerPublicKey,
-  offerTxHash
+  offerTxHash,
 ) {
   const client = new xrpl.Client(XRPL_SERVER);
 
   await client.connect();
 
   try {
-    console.log("Payment offerTxHash:", offerTxHash);//AV
+    console.log('Payment offerTxHash:', offerTxHash); //AV
     const memoData = JSON.stringify({
       type: 'payment_with_encryption_key',
       offerTxHash: offerTxHash,
-      publicKeyX25519: consumerPublicKey
+      publicKeyX25519: consumerPublicKey,
     });
 
     const tx = {
@@ -108,38 +111,32 @@ async function makePayment(
       Destination: providerAddress,
       Amount: '100000',
       SourceTag: 2606210005,
-      Memos: [{
-        Memo: {
-          MemoData: Buffer.from(
-            memoData,
-            'utf8'
-          )
-          .toString('hex')
-          .toUpperCase(),
-          MemoType: Buffer.from('payment_with_key') //AV
-          .toString('hex')
-          .toUpperCase()
-        }
-      }]
+      Memos: [
+        {
+          Memo: {
+            MemoData: Buffer.from(memoData, 'utf8')
+              .toString('hex')
+              .toUpperCase(),
+            MemoType: Buffer.from('payment_with_key') //AV
+              .toString('hex')
+              .toUpperCase(),
+          },
+        },
+      ],
     };
 
     const prepared = await client.autofill(tx);
     const signed = consumerWallet.sign(prepared);
-    const result = await client.submitAndWait(
-      signed.tx_blob
-    );
+    const result = await client.submitAndWait(signed.tx_blob);
 
     return {
-      success:
-        result.result.meta.TransactionResult === 'tesSUCCESS',
-      txHash:
-        result.result.hash
+      success: result.result.meta.TransactionResult === 'tesSUCCESS',
+      txHash: result.result.hash,
     };
-  } catch(error) {
-
+  } catch (error) {
     return {
-      success:false,
-      error:error.message
+      success: false,
+      error: error.message,
     };
   } finally {
     await client.disconnect();
@@ -161,34 +158,27 @@ async function listenForCredentials(
   consumerWallet,
   consumerKeyPair,
   selectedOfferTxHash,
-  selectedProvider
+  selectedProvider,
 ) {
-
   const client = new xrpl.Client(XRPL_SERVER);
   await client.connect();
   await client.request({
-    command:'subscribe',
-    accounts:[
-      consumerWallet.classicAddress
-    ]
+    command: 'subscribe',
+    accounts: [consumerWallet.classicAddress],
   });
 
   console.log('Listening...');
 
-  const timeout = setTimeout(
-    async () => {
-      console.error(
-        'Timeout: no credentials received'
-      );
-      await client.disconnect();
-      process.exit(1);
-    },
-    120000
-  );
+  const timeout = setTimeout(async () => {
+    console.error('Timeout: no credentials received');
+    await client.disconnect();
+    process.exit(1);
+  }, 120000);
 
-  client.on('transaction', async(tx)=>{    
-    if (!tx.tx_json) {//AV
-        return;
+  client.on('transaction', async (tx) => {
+    if (!tx.tx_json) {
+      //AV
+      return;
     }
     if (
       tx.tx_json.Destination === consumerWallet.classicAddress &&
@@ -196,63 +186,53 @@ async function listenForCredentials(
       tx.tx_json.Memos.length > 0 &&
       tx.tx_json.Memos[0].Memo &&
       tx.tx_json.Memos[0].Memo.MemoType ===
-        Buffer.from('encrypted_access')
-          .toString('hex')
-          .toUpperCase()
+        Buffer.from('encrypted_access').toString('hex').toUpperCase()
     ) {
-        try {
-            // Decode memo
-            const memoJson = Buffer.from(
-              tx.tx_json.Memos[0].Memo.MemoData,
-              'hex'
-            ).toString('utf8');
-            const memo = JSON.parse(memoJson);
+      try {
+        // Decode memo
+        const memoJson = Buffer.from(
+          tx.tx_json.Memos[0].Memo.MemoData,
+          'hex',
+        ).toString('utf8');
+        const memo = JSON.parse(memoJson);
 
-            // Check provider
-            if (memo.provider !== selectedProvider) {
-              console.log('Ignoring credentials from another provider');
-              return;
-            }
+        // Check provider
+        if (memo.provider !== selectedProvider) {
+          console.log('Ignoring credentials from another provider');
+          return;
+        }
 
-            // Check offer
-            if (memo.offerTxHash !== selectedOfferTxHash) {
-              console.log('Ignoring credentials for another offer');
-              return;
-            }
+        // Check offer
+        if (memo.offerTxHash !== selectedOfferTxHash) {
+          console.log('Ignoring credentials for another offer');
+          return;
+        }
 
-            // Extract encrypted payload
-            const encryptedBuffer = Buffer.from(
-              memo.encryptedData,
-              'hex'
-            );
+        // Extract encrypted payload
+        const encryptedBuffer = Buffer.from(memo.encryptedData, 'hex');
 
-            // Decrypt
-            const decrypted = sodium.crypto_box_seal_open(
-              encryptedBuffer,
-              consumerKeyPair.publicKey,
-              consumerKeyPair.privateKey
-            );
-            if (!decrypted) {
-              throw new Error('Unable to decrypt credentials');
-            }
+        // Decrypt
+        const decrypted = sodium.crypto_box_seal_open(
+          encryptedBuffer,
+          consumerKeyPair.publicKey,
+          consumerKeyPair.privateKey,
+        );
+        if (!decrypted) {
+          throw new Error('Unable to decrypt credentials');
+        }
 
-            // Parse decrypted service data
-            const credentials = JSON.parse(
-              Buffer.from(decrypted).toString('utf8')
-            );
-            console.log('\nCredentials received and decrypted!');
-            console.log('IP address:', credentials.ip);
-            console.log('Username:', credentials.username);
-            console.log('Password:', credentials.password);
-            clearTimeout(timeout);
-            await client.disconnect();
-            process.exit(0);
-          } catch(error) {
-            console.error(
-              'Decryption error:',
-              error
-            );
-          }
+        // Parse decrypted service data
+        const credentials = JSON.parse(Buffer.from(decrypted).toString('utf8'));
+        console.log('\nCredentials received and decrypted!');
+        console.log('IP address:', credentials.ip);
+        console.log('Username:', credentials.username);
+        console.log('Password:', credentials.password);
+        clearTimeout(timeout);
+        await client.disconnect();
+        process.exit(0);
+      } catch (error) {
+        console.error('Decryption error:', error);
+      }
     }
   });
 }
