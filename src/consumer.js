@@ -9,7 +9,7 @@ const { getNetwork } = require('./config');
 const XRPL_SERVER = getNetwork(process.env.XRPL_NETWORK).server;
 
 async function main() {
-  console.log('=== Consumer Marketplace P2P ===\n');
+  console.log('\n=== Consumer Marketplace P2P ===\n');
   await sodium.ready;
   const consumerSeed = process.env.CONSUMER_SEED;
 
