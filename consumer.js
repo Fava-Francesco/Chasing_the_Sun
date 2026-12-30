@@ -75,7 +75,14 @@ async function main() {
 }
 
 /**
- * Makes payment to provider
+ * Pays the provider 0.1 XRP for an offer.
+ * The memo of the payment contains the consumer's public key and the unique code of the offer.
+ * @param {Object} consumerWallet - The consumer's wallet, which signs and pays the transaction.
+ * @param {string} providerAddress - Who receives the payment.
+ * @param {string} consumerPublicKey - The consumer's public key, with which the provider encrypts the access details.
+ * @param {string} offerTxHash - The unique code of the offer (the hash of its transaction).
+ * @returns {Promise} An object: success tells if the payment was made. If it was, txHash is the hash of the transaction, otherwise error says why.
+ * @throws {Error} If the connection to the ledger fails.
  */
 async function makePayment(
   consumerWallet,
@@ -140,7 +147,15 @@ async function makePayment(
 }
 
 /**
- * Waits encrypted credentials
+ * Waits for the provider's answer, then decrypts the access details and prints them.
+ * It ignores the answers of other providers or for other offers.
+ * It ends the program: after printing the details, or after 2 minutes without an answer.
+ * @param {Object} consumerWallet - The consumer's wallet, whose address receives the answer.
+ * @param {Object} consumerKeyPair - The consumer's public and private keys, to decrypt the access details.
+ * @param {string} selectedOfferTxHash - The unique code of the offer that was paid.
+ * @param {string} selectedProvider - The address of the provider that was paid.
+ * @returns {Promise} Nothing: it is ready when the program starts listening, not when the answer arrives.
+ * @throws {Error} If the connection to the ledger fails.
  */
 async function listenForCredentials(
   consumerWallet,
