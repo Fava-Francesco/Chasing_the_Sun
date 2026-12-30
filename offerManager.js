@@ -16,7 +16,7 @@ function getAoEDate(date) {
     const d = new Date(date);
 
     if (isNaN(d.getTime())) {
-        throw new Error("Invalid data.");
+        throw new Error("Invalid date.");
     }
 
     const utc = d.getTime() + d.getTimezoneOffset() * 60000;
@@ -24,7 +24,6 @@ function getAoEDate(date) {
 
     return aoe.toISOString().substring(0,10);
 }
-
 
 
 /**
@@ -165,6 +164,7 @@ async function findAvailableOffers() {
   }
 }
 
+
 /**
  * Looks for the payment of a consumer for a certain offer.
  * It reads only the last 50 transactions of the provider, and ignores the ones with a wrong amount, a wrong offer or a public key that is not valid.
@@ -264,13 +264,16 @@ async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPubl
   await client.connect();
 
   try {
-    if (// Cifra i dati con la chiave pubblica del consumer
+    // Check the consumer's public key before using it
+    if (
       !consumerPublicKey ||
       typeof consumerPublicKey !== 'string' ||
       consumerPublicKey.length !== 64
     ) {
       throw new Error('Invalid X25519 public key');
     }
+
+    // Encrypt the access details
     const encrypted = await encryptServiceData(serviceData, consumerPublicKey);
 
     const memoData = JSON.stringify({
@@ -312,6 +315,7 @@ async function sendEncryptedAccess(providerWallet, consumerAddress, consumerPubl
     await client.disconnect();
   }
 }
+
 
 module.exports = {
   publishOffer,
