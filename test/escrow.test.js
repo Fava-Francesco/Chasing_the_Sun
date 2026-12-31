@@ -9,7 +9,7 @@ const {
   buildEscrowCreate,
   buildEscrowFinish,
   buildEscrowCancel,
-  prepareResponse,
+  prepareResponseContent,
 } = require('../src/escrow');
 const sodium = require('libsodium-wrappers');
 const { decryptServiceData } = require('../src/cryptoUtils');
@@ -184,7 +184,11 @@ test('prepares the response to the consumer request to buy', async () => {
   };
   const key = createEscrowKey();
 
-  const response = await prepareResponse(serviceData, bobKeys.publicKey, key);
+  const response = await prepareResponseContent(
+    serviceData,
+    bobKeys.publicKey,
+    key,
+  );
 
   // Bob opens the box: first with K, then with PRV
   const openedOnce = await decryptWithKey(response.secretBox, key);

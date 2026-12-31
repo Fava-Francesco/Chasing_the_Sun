@@ -148,14 +148,14 @@ function buildEscrowCancel(consumerAddress, escrowSequence) {
 }
 
 /**
- * Prepares the provider's response to a consumer's purchase request.
+ * Prepares the content of the provider's response to a consumer's purchase request.
  * @param {Object} serviceData - The access details necessary to the consumer to access the provider's machine, as a guest.
  * @param {string} consumerPublicKey - The consumer's public key, with which the provider encrypts his service data.
  * @param {Buffer} key - The secret key K, with which the provider encrypts the serviceData again, after the encryption with the public key.
  * @returns {Promise} An object with condition hash(key) and secretBox encrypted twice, firstly with consumerPublicKey, and secondly with key.
  * @throws {Error} If key or consumerPublicKey are not 32 bytes long, or if serviceData is not an Object.
  */
-async function prepareResponse(serviceData, consumerPublicKey, key) {
+async function prepareResponseContent(serviceData, consumerPublicKey, key) {
   const encryptedData = await encryptServiceData(
     serviceData,
     consumerPublicKey,
@@ -183,5 +183,5 @@ module.exports = {
   buildEscrowCreate,
   buildEscrowFinish,
   buildEscrowCancel,
-  prepareResponse,
+  prepareResponseContent,
 };
