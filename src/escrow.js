@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const sodium = require('libsodium-wrappers');
 const xrpl = require('xrpl');
+const { encryptServiceData } = require('./cryptoUtils');
 
 /**
  * Creates the secret key K of a sale.
@@ -146,6 +147,27 @@ function buildEscrowCancel(consumerAddress, escrowSequence) {
   };
 }
 
+/**
+ * Prepares the provider's response to a consumer's purchase request.
+ * @param {Object} serviceData - The access details necessary to the consumer to access the provider's machine, as a guest.
+ * @param {string} consumerPublicKey - The consumer's public key, with which the provider encrypts his service data.
+ * @param {Buffer} key - The provider's secret key, with which the latter encrypts his previously public key-encrypted serviceData.
+ * @returns {Promise} An object with condition hash(key) and secretBox encrypted twice, firstly with consumerPublicKey, and secondly with key.
+ * @throws {Error} If key or consumerPublicKey are not 32 bytes long, or if serviceData is not an Object.
+ */
+async function prepareResponse(serviceData, consumerPublicKey, key) {
+  const encryptedData = await encryptServiceData(
+    serviceData,
+    consumerPublicKey,
+  );
+  const secretBox = await encryptWithKey(encryptedData, key);
+
+  return {
+    condition: createCondition(key),
+    secretBox: secretBox,
+  };
+}
+
 function checkKeyLength(key) {
   if (key.length !== 32) {
     throw new Error('The escrow key must be 32 bytes long');
@@ -161,4 +183,5 @@ module.exports = {
   buildEscrowCreate,
   buildEscrowFinish,
   buildEscrowCancel,
+  prepareResponse,
 };

@@ -9,7 +9,10 @@ const {
   buildEscrowCreate,
   buildEscrowFinish,
   buildEscrowCancel,
+  prepareResponse,
 } = require('../src/escrow');
+const sodium = require('libsodium-wrappers');
+const { decryptServiceData } = require('../src/cryptoUtils');
 
 test('creates a key of 32 bytes', () => {
   const key = createEscrowKey();
@@ -169,4 +172,28 @@ test('builds the transaction that refunds the consumer', () => {
     Owner: 'rBob',
     OfferSequence: 42,
   });
+});
+
+test('prepares the response to the consumer request to buy', async () => {
+  await sodium.ready;
+  const bobKeys = sodium.crypto_box_keypair('hex');
+  const serviceData = {
+    ip: '192.168.1.10',
+    username: 'guest',
+    password: 'secret',
+  };
+  const key = createEscrowKey();
+
+  const response = await prepareResponse(serviceData, bobKeys.publicKey, key);
+
+  // Bob opens the box: first with K, then with PRV
+  const openedOnce = await decryptWithKey(response.secretBox, key);
+  const openedTwice = await decryptServiceData(
+    openedOnce,
+    bobKeys.publicKey,
+    bobKeys.privateKey,
+  );
+
+  assert.strictEqual(response.condition, createCondition(key));
+  assert.deepStrictEqual(openedTwice, serviceData);
 });
