@@ -1,7 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const xrpl = require('xrpl');
-const { buildRequest, readRequest } = require('../src/messages');
+const {
+  buildRequest,
+  readRequest,
+  buildResponse,
+} = require('../src/messages');
 
 test('builds a request that goes from the consumer to the provider and costs 1 drop', () => {
   const request = buildRequest('rBob', 'rAlice', 'bobPublicKey', 'aliceOffer');
@@ -143,4 +147,34 @@ test('returns null when the message is empty', () => {
   };
 
   assert.strictEqual(readRequest(transaction), null);
+});
+
+test('builds the response to the consumer request to buy', () => {
+  const content = {
+    condition: 'aliceCondition',
+    secretBox: Buffer.from('aliceBox'),
+  };
+  const message = {
+    offerTxHash: 'aliceOffer',
+    condition: content.condition,
+    secretBox: content.secretBox.toString('hex'),
+  };
+
+  const transaction = buildResponse('rAlice', 'rBob', 'aliceOffer', content);
+
+  assert.deepStrictEqual(transaction, {
+    TransactionType: 'Payment',
+    Account: 'rAlice',
+    Destination: 'rBob',
+    Amount: '1',
+    SourceTag: 2606210005,
+    Memos: [
+      {
+        Memo: {
+          MemoType: xrpl.convertStringToHex('purchase_response'),
+          MemoData: xrpl.convertStringToHex(JSON.stringify(message)),
+        },
+      },
+    ],
+  });
 });

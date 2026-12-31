@@ -88,7 +88,40 @@ function readRequest(transaction) {
   };
 }
 
+/**
+ * Builds the transaction with which the provider answers the consumer's purchase request.
+ * @param {string} providerAddress - Who sends the purchase response.
+ * @param {string} consumerAddress - Who receives the response.
+ * @param {string} offerTxHash - The unique code of the offer that the consumer wants to buy (the hash of its transaction).
+ * @param {Object} content - The content of the response transaction, i.e. the condition and the provider's secret box.
+ * @returns {Object} The purchase response transaction, not signed.
+ */
+function buildResponse(providerAddress, consumerAddress, offerTxHash, content) {
+  const message = {
+    offerTxHash: offerTxHash,
+    condition: content.condition,
+    secretBox: content.secretBox.toString('hex'),
+  };
+
+  return {
+    TransactionType: 'Payment',
+    Account: providerAddress,
+    Destination: consumerAddress,
+    Amount: '1',
+    SourceTag: 2606210005,
+    Memos: [
+      {
+        Memo: {
+          MemoType: xrpl.convertStringToHex('purchase_response'),
+          MemoData: xrpl.convertStringToHex(JSON.stringify(message)),
+        },
+      },
+    ],
+  };
+}
+
 module.exports = {
   buildRequest,
   readRequest,
+  buildResponse,
 };
