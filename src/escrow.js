@@ -151,7 +151,7 @@ function buildEscrowCancel(consumerAddress, escrowSequence) {
  * Prepares the provider's response to a consumer's purchase request.
  * @param {Object} serviceData - The access details necessary to the consumer to access the provider's machine, as a guest.
  * @param {string} consumerPublicKey - The consumer's public key, with which the provider encrypts his service data.
- * @param {Buffer} key - The provider's secret key, with which the latter encrypts his previously public key-encrypted serviceData.
+ * @param {Buffer} key - The secret key K, with which the provider encrypts the serviceData again, after the encryption with the public key.
  * @returns {Promise} An object with condition hash(key) and secretBox encrypted twice, firstly with consumerPublicKey, and secondly with key.
  * @throws {Error} If key or consumerPublicKey are not 32 bytes long, or if serviceData is not an Object.
  */
